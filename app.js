@@ -155,7 +155,8 @@ const tasksEl = document.getElementById("tasks-list");
 const configBtn = document.getElementById("config-btn");
 
 const STORAGE_KEY = "aetherbrief_script_url";
-const DONE_KEY = "aetherbrief_done_" + new Date().toISOString().slice(0, 10);
+const _d = getZonedNow();
+const DONE_KEY = `aetherbrief_done_${_d.getFullYear()}-${String(_d.getMonth() + 1).padStart(2, "0")}-${String(_d.getDate()).padStart(2, "0")}`;
 let briefMessages = ["Ready to plan today."];
 let msgIndex = 0;
 
@@ -194,7 +195,8 @@ async function loadDashboardData() {
     const res = await fetch(scriptUrl);
     if (!res.ok) throw new Error("Bad response");
     const data = await res.json();
-    const todayStr = new Date().toISOString().slice(0, 10);
+   const localNow = getZonedNow();
+    const todayStr = `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, "0")}-${String(localNow.getDate()).padStart(2, "0")}`;
     const doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
 
     cachedEvents = data.events || [];

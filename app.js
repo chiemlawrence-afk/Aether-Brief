@@ -107,10 +107,10 @@ async function loadDashboardData() {
       `<li>${escapeHtml(ev.start)} – ${escapeHtml(ev.end)} · ${escapeHtml(ev.title)}</li>`
     ).join("") || "<li>No events today.</li>";
 
-    const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
+const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
     tasksEl.innerHTML = todayTasks.length ? todayTasks.map(t => {
       const checked = doneSet.has(t.title) ? "checked" : "";
-      return `<li><input type="checkbox" data-task="${escapeHtml(t.title)}" ${checked} /> <span>${escapeHtml(t.title)}</span></li>`;
+      return `<li><input type="checkbox" data-id="${escapeHtml(t.id)}" data-list="${escapeHtml(t.listId)}" data-task="${escapeHtml(t.title)}" ${checked} /> <span>${escapeHtml(t.title)}</span></li>`;
     }).join("") : `<li>${escapeHtml(tasksEl.dataset.empty || "All clear for today.")}</li>`;
 
     const hour = new Date().getHours();
@@ -145,12 +145,22 @@ async function loadDashboardData() {
   }
 }
 
-tasksEl.addEventListener("change", e => {
+tasksEl.addEventListener("change", async e => {
   if (!e.target.matches('input[type="checkbox"]')) return;
+  const { id, list, task } = e.target.dataset;
+  const completed = e.target.checked;
+
   const doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
-  const taskName = e.target.dataset.task;
-  e.target.checked ? doneSet.add(taskName) : doneSet.delete(taskName);
+  completed ? doneSet.add(task) : doneSet.delete(task);
   localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+
+  const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
+  if (scriptUrl && id && list) {
+    fetch(scriptUrl, {
+      method: "POST",
+      body: JSON.stringify({ id, listId: list, completed })
+    }).catch(() => {});
+  }
 });
 
 loadDashboardData();

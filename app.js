@@ -31,3 +31,49 @@ async function fetchWeather() {
 updateClock();
 fetchWeather();
 setInterval(updateClock, 1000);
+const briefEl = document.getElementById("now-brief-text");
+const eventsEl = document.getElementById("events-list");
+const tasksEl = document.getElementById("tasks-list");
+const configBtn = document.getElementById("config-btn");
+
+const STORAGE_KEY = "aetherbrief_script_url";
+let briefMessages = ["Ready to plan today."];
+let msgIndex = 0;
+
+configBtn.addEventListener("click", () => {
+  // TODO: Paste your Google Apps Script /exec URL as the default prompt value below
+  const current = localStorage.getItem(STORAGE_KEY) || "";
+  const nextUrl = prompt("Paste your Google Apps Script Web App URL:", current);
+  if (nextUrl !== null) {
+    localStorage.setItem(STORAGE_KEY, nextUrl.trim());
+    loadDashboardData();
+  }
+});
+
+async function loadDashboardData() {
+  const scriptUrl = localStorage.getItem(STORAGE_KEY);
+  if (!scriptUrl) {
+    briefEl.textContent = "Click ⚙ to connect your Google Calendar & Tasks JSON URL.";
+    return;
+  }
+  const res = await fetch(scriptUrl);
+  const data = await res.json();
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  eventsEl.innerHTML = (data.events || [])
+    .map(ev => `<li>${ev.start} – ${ev.end} · ${ev.title}</li>`).join("") || "<li>No events today.</li>";
+
+  const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
+  tasksEl.innerHTML = todayTasks.length
+    ? todayTasks.map(t => `<li><input type="checkbox" /> ${t.title}</li>`).join("")
+    : `<li>${tasksEl.dataset.empty}</li>`;
+
+  briefMessages = [`${(data.events || []).length} events today · ${todayTasks.length} focus tasks due.`];
+  briefEl.textContent = briefMessages[0];
+}
+
+loadDashboardData();
+setInterval(() => {
+  msgIndex = (msgIndex + 1) % briefMessages.length;
+  briefEl.textContent = briefMessages[msgIndex];
+}, 6000);

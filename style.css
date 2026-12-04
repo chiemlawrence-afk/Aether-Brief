@@ -97,6 +97,17 @@ body {
 .grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
 .item-list { list-style: none; display: grid; gap: 8px; }
 
+.loc-pill {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.loc-pill:hover { color: var(--text); }
+
 .item-list li {
   display: flex;
   align-items: center;

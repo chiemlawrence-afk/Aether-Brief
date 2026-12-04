@@ -6,10 +6,36 @@ const solarDot = document.getElementById("solar-dot");
 const sunriseEl = document.getElementById("sunrise-label");
 const sunsetEl = document.getElementById("sunset-label");
 const dayLeftEl = document.getElementById("day-left-label");
+const locBtn = document.getElementById("loc-btn");
 
-const LAT = -27.515;
-const LON = 153.018;
+const LOC_KEY = "aetherbrief_location";
+const DEFAULT_LOC = { name: "Yeronga", lat: -27.515, lon: 153.018 };
 let sunTimes = null;
+
+function getSavedLocation() {
+  try {
+    return JSON.parse(localStorage.getItem(LOC_KEY)) || DEFAULT_LOC;
+  } catch {
+    return DEFAULT_LOC;
+  }
+}
+
+locBtn.addEventListener("click", async () => {
+  const current = getSavedLocation();
+  const query = prompt("Type a city or suburb for weather & sunrise/sunset:", current.name);
+  if (!query || !query.trim()) return;
+  try {
+    const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=1`);
+    const geoData = await geoRes.json();
+    const hit = geoData.results && geoData.results[0];
+    if (!hit) return alert("Location not found — try another city or suburb name.");
+    const nextLoc = { name: hit.name, lat: hit.latitude, lon: hit.longitude };
+    localStorage.setItem(LOC_KEY, JSON.stringify(nextLoc));
+    fetchWeather();
+  } catch {
+    alert("Could not look up that location right now.");
+  }
+});
 
 function updateWillpower(now) {
   const hrs = now.getHours() + now.getMinutes() / 60;
@@ -46,8 +72,10 @@ function applyDayNightTheme(isDay) {
 }
 
 async function fetchWeather() {
+  const loc = getSavedLocation();
+  locBtn.textContent = `📍 ${loc.name}`;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,is_day&daily=sunrise,sunset&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,is_day&daily=sunrise,sunset&timezone=auto`;
     const res = await fetch(url);
     const data = await res.json();
     const temp = Math.round(data.current.temperature_2m);
@@ -67,6 +95,7 @@ async function fetchWeather() {
 updateClock();
 fetchWeather();
 setInterval(updateClock, 1000);
+
 const briefEl = document.getElementById("now-brief-text");
 const eventsEl = document.getElementById("events-list");
 const tasksEl = document.getElementById("tasks-list");
@@ -107,7 +136,7 @@ async function loadDashboardData() {
       `<li>${escapeHtml(ev.start)} – ${escapeHtml(ev.end)} · ${escapeHtml(ev.title)}</li>`
     ).join("") || "<li>No events today.</li>";
 
-const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
+    const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
     tasksEl.innerHTML = todayTasks.length ? todayTasks.map(t => {
       const checked = doneSet.has(t.title) ? "checked" : "";
       return `<li><input type="checkbox" data-id="${escapeHtml(t.id)}" data-list="${escapeHtml(t.listId)}" data-task="${escapeHtml(t.title)}" ${checked} /> <span>${escapeHtml(t.title)}</span></li>`;
@@ -154,7 +183,7 @@ tasksEl.addEventListener("change", async e => {
   completed ? doneSet.add(task) : doneSet.delete(task);
   localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
 
-const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
+  const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
   if (scriptUrl && id && list) {
     fetch(scriptUrl, {
       method: "POST",

@@ -41,11 +41,11 @@ body {
   z-index: 0;
 }
 
-/* TODO: Change scale(1.08) below to test a stronger or subtler pulse */
 @keyframes pulseGlow {
   0% { transform: scale(1) translate(0, 0); opacity: 0.75; }
   100% { transform: scale(1.14) translate(2%, -2%); opacity: 1; }
 }
+
 .brief-shell {
   position: relative;
   z-index: 1;
@@ -70,6 +70,17 @@ body {
 .clock { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.03em; }
 .weather-pill { color: var(--muted); font-size: 0.95rem; font-weight: 500; }
 
+#now-brief-text {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.next-up-line {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
 .panel h2 {
   font-size: 0.72rem;
   text-transform: uppercase;
@@ -77,6 +88,22 @@ body {
   color: var(--muted);
   margin-bottom: 12px;
 }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.panel-head h2 { margin-bottom: 0; }
+
+.progress-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #a78bfa;
+  letter-spacing: 0.04em;
+}
+
 .solar-horizon { max-width: 420px; width: 100%; margin: 0 auto -6px; text-align: center; }
 .solar-svg { width: 100%; height: 58px; overflow: visible; }
 .solar-track, .solar-fill { fill: none; stroke-width: 2.2; stroke-linecap: round; }
@@ -94,8 +121,6 @@ body {
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
-.grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
-.item-list { list-style: none; display: grid; gap: 8px; }
 
 .loc-pill {
   background: transparent;
@@ -107,6 +132,9 @@ body {
   cursor: pointer;
 }
 .loc-pill:hover { color: var(--text); }
+
+.grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+.item-list { list-style: none; display: grid; gap: 8px; }
 
 .item-list li {
   display: flex;
@@ -144,6 +172,13 @@ body {
 }
 .icon-btn:hover { opacity: 1; color: var(--text); }
 
-/* TODO: Swap #events-list / #tasks-list rgba tints above if you prefer mint/peach pastels */
 html[data-theme="dark"] .ambient-glow { --glow-a: rgba(0, 229, 255, 0.34); --glow-b: rgba(168, 85, 247, 0.28); }
 html[data-theme="light"] .ambient-glow { --glow-a: rgba(0, 168, 255, 0.26); --glow-b: rgba(236, 72, 153, 0.18); }
+
+.footer-credit {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.75;
+  margin-top: 4px;
+}

@@ -154,10 +154,12 @@ tasksEl.addEventListener("change", async e => {
   completed ? doneSet.add(task) : doneSet.delete(task);
   localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
 
-  const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
+const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
   if (scriptUrl && id && list) {
     fetch(scriptUrl, {
       method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ id, listId: list, completed })
     }).catch(() => {});
   }

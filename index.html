@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherBrief</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <main class="brief-shell">
+    <header class="top-bar">
+      <div id="clock" class="clock">--:--</div>
+      <div id="weather-pill" class="weather-pill">Loading weather...</div>
+      <button id="config-btn" class="icon-btn" title="Connect Data">⚙</button>
+    </header>
+
+    <section class="ticker-card" aria-live="polite">
+      <p id="now-brief-text">Initializing AetherBrief...</p>
+    </section>
+
+    <section class="grid-panels">
+      <div class="panel">
+        <h2>Today's Timeline</h2>
+        <ul id="events-list" class="item-list"></ul>
+      </div>
+      <div class="panel">
+        <h2>Focus Tasks</h2>
+        <ul id="tasks-list" class="item-list" data-empty="All clear for today, take some time to relax- you've earnt it!"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

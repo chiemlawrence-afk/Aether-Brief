@@ -77,7 +77,23 @@ body {
   color: var(--muted);
   margin-bottom: 12px;
 }
+.solar-horizon { max-width: 420px; width: 100%; margin: 0 auto -6px; text-align: center; }
+.solar-svg { width: 100%; height: 58px; overflow: visible; }
+.solar-track, .solar-fill { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.solar-track { stroke: var(--border); stroke-dasharray: 3 4; }
+.solar-fill { stroke: #38bdf8; stroke-dasharray: 350; stroke-dashoffset: 350; transition: stroke-dashoffset 1s ease; }
+.solar-dot { fill: #fbbf24; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85)); transition: cx 1s ease, cy 1s ease; }
+.solar-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); padding: 0 10px; }
 
+.status-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.willpower-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
 .grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
 .item-list { list-style: none; display: grid; gap: 8px; }
 

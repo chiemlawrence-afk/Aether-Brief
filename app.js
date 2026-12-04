@@ -1,13 +1,44 @@
 const clockEl = document.getElementById("clock");
 const weatherEl = document.getElementById("weather-pill");
+const willpowerEl = document.getElementById("willpower-pill");
+const solarFill = document.getElementById("solar-progress");
+const solarDot = document.getElementById("solar-dot");
+const sunriseEl = document.getElementById("sunrise-label");
+const sunsetEl = document.getElementById("sunset-label");
+const dayLeftEl = document.getElementById("day-left-label");
 
-// TODO: Set your latitude & longitude (e.g., Yeronga/Brisbane is -27.515, 153.018)
 const LAT = -27.515;
 const LON = 153.018;
+let sunTimes = null;
+
+function updateWillpower(now) {
+  const hrs = now.getHours() + now.getMinutes() / 60;
+  // Smooth curve from 110% at 6:00 AM down to 20% at 8:00 PM (20:00)
+  const t = Math.min(1, Math.max(0, (hrs - 6) / 14));
+  const pct = hrs < 5 ? 15 : Math.round(110 - 90 * Math.pow(t, 1.15));
+  const tag = pct >= 85 ? "Supercharged" : pct >= 55 ? "Steady" : pct >= 30 ? "Taper" : "Wind down";
+  willpowerEl.textContent = `⚡ ${pct}% · ${tag}`;
+}
+
+function updateSolarArc(now) {
+  if (!sunTimes) return;
+  const { rise, set } = sunTimes;
+  const p = Math.min(1, Math.max(0, (now - rise) / (set - rise)));
+  // Quadratic Bezier point along M 16 56 Q 180 -14 344 56
+  const x = (1 - p) * (1 - p) * 16 + 2 * (1 - p) * p * 180 + p * p * 344;
+  const y = (1 - p) * (1 - p) * 56 + 2 * (1 - p) * p * -14 + p * p * 56;
+  solarDot.setAttribute("cx", x.toFixed(1));
+  solarDot.setAttribute("cy", y.toFixed(1));
+  solarFill.style.strokeDashoffset = (350 * (1 - p)).toFixed(1);
+  const minsLeft = Math.max(0, Math.round((set - now) / 60000));
+  dayLeftEl.textContent = minsLeft > 0 ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m daylight left` : "After sunset";
+}
 
 function updateClock() {
   const now = new Date();
   clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  updateWillpower(now);
+  updateSolarArc(now);
 }
 
 function applyDayNightTheme(isDay) {
@@ -23,6 +54,11 @@ async function fetchWeather() {
     const isDay = Boolean(data.current.is_day);
     weatherEl.textContent = `${temp}°C · ${isDay ? "Daylight" : "Night"}`;
     applyDayNightTheme(isDay);
+
+    sunTimes = { rise: new Date(data.daily.sunrise[0]), set: new Date(data.daily.sunset[0]) };
+    sunriseEl.textContent = sunTimes.rise.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    sunsetEl.textContent = sunTimes.set.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    updateSolarArc(new Date());
   } catch (err) {
     weatherEl.textContent = "Weather offline";
   }

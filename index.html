@@ -10,10 +10,26 @@
 <body>
   <div class="ambient-glow" aria-hidden="true"></div>
 
-  <main class="brief-shell">
+<main class="brief-shell">
+    <div class="solar-horizon" aria-hidden="true">
+      <svg viewBox="0 0 360 64" class="solar-svg">
+        <path d="M 16 56 Q 180 -14 344 56" class="solar-track" />
+        <path id="solar-progress" d="M 16 56 Q 180 -14 344 56" class="solar-fill" />
+        <circle id="solar-dot" cx="16" cy="56" r="5" class="solar-dot" />
+      </svg>
+      <div class="solar-labels">
+        <span id="sunrise-label">06:00</span>
+        <span id="day-left-label">Daylight arc</span>
+        <span id="sunset-label">18:00</span>
+      </div>
+    </div>
+
     <header class="top-bar">
       <div id="clock" class="clock">--:--</div>
-      <div id="weather-pill" class="weather-pill">Loading weather...</div>
+      <div class="status-group">
+        <span id="weather-pill" class="weather-pill">Loading...</span>
+        <span id="willpower-pill" class="willpower-pill">⚡ --%</span>
+      </div>
       <button id="config-btn" class="icon-btn" title="Connect Data">⚙</button>
     </header>
 

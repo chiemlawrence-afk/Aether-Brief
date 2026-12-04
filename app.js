@@ -68,7 +68,31 @@ async function loadDashboardData() {
     ? todayTasks.map(t => `<li><input type="checkbox" /> ${t.title}</li>`).join("")
     : `<li>${tasksEl.dataset.empty}</li>`;
 
-  briefMessages = [`${(data.events || []).length} events today · ${todayTasks.length} focus tasks due.`];
+const hour = new Date().getHours();
+  const timeCue = hour < 12
+    ? "Morning clarity — win the first block before noise creeps in."
+    : hour < 18
+      ? "Afternoon execution — stay locked in and finish what matters."
+      : "It's getting late — wind down, protect sleep, and set up tomorrow.";
+
+  briefMessages = [
+    `${(data.events || []).length} events today · ${todayTasks.length} focus tasks due.`,
+    timeCue,
+    "Push hard, lock in, and keep your phone out of reach.",
+    "Action beats overthinking — start the smallest next step now.",
+    "Protect your attention like capital; don't spend it on cheap dopamine.",
+    "Calm mind, clean execution, zero wasted motion.",
+    "One block at a time — finish the current rep before switching gears.",
+    "Discipline is doing what you set out to do after the mood fades.",
+    "Keep it simple: check the schedule, pick your target, execute.",
+    "Small daily reps compound into unfair advantages over months.",
+    "Stay present in the work in front of you right now.",
+    "Consistency beats intensity when the clock gets tough.",
+    "Clear the noise, honor your non-negotiables, move forward.",
+    "Don't negotiate with friction — start for five minutes.",
+    "Sharp focus now means real rest later.",
+    "Build quietly, ship steadily, and let the results speak."
+  ];
   briefEl.textContent = briefMessages[0];
 }
 

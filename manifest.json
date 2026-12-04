@@ -1,0 +1,8 @@
+{
+  "name": "AetherBrief",
+  "short_name": "AetherBrief",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07090d",
+  "theme_color": "#07090d"
+}

@@ -1,0 +1,48 @@
+:root,
+html[data-theme="dark"] {
+  --bg: #07090d;
+  --surface: rgba(18, 22, 30, 0.72);
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #f3f5f8;
+  --muted: #8b95a5;
+  --glow-a: rgba(56, 189, 248, 0.22);
+  --glow-b: rgba(99, 102, 241, 0.16);
+}
+
+html[data-theme="light"] {
+  --bg: #f4f6f9;
+  --surface: rgba(255, 255, 255, 0.78);
+  --border: rgba(15, 23, 42, 0.08);
+  --text: #0f172a;
+  --muted: #5b667a;
+  --glow-a: rgba(14, 165, 233, 0.16);
+  --glow-b: rgba(16, 185, 129, 0.14);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  transition: background 0.6s ease, color 0.4s ease;
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: -20%;
+  background: radial-gradient(circle at 25% 25%, var(--glow-a), transparent 45%),
+              radial-gradient(circle at 75% 70%, var(--glow-b), transparent 50%);
+  filter: blur(48px);
+  animation: pulseGlow 12s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* TODO: Change scale(1.08) below to test a stronger or subtler pulse */
+@keyframes pulseGlow {
+  0% { transform: scale(1) translate(0, 0); opacity: 0.75; }
+  100% { transform: scale(1.14) translate(2%, -2%); opacity: 1; }
+}

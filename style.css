@@ -49,28 +49,74 @@ body {
 .brief-shell {
   position: relative;
   z-index: 1;
-  max-width: 980px;
+  max-width: 960px;
+  min-height: 100vh;
   margin: 0 auto;
-  padding: 28px 20px 64px;
+  padding: 28px 20px;
   display: grid;
-  gap: 20px;
+  align-content: center;
+  gap: 18px;
 }
 
 .top-bar, .ticker-card, .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  backdrop-filter: blur(18px);
-  padding: 20px;
+  border-radius: 22px;
+  backdrop-filter: blur(20px);
+  padding: 18px 22px;
 }
 
 .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.clock { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
-.grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
-.item-list { list-style: none; display: grid; gap: 10px; margin-top: 12px; }
-.item-list li { display: flex; align-items: center; gap: 10px; line-height: 1.4; }
-.icon-btn { cursor: pointer; font-size: 1.2rem; padding: 6px 10px; border-radius: 10px; }
+.clock { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.03em; }
+.weather-pill { color: var(--muted); font-size: 0.95rem; font-weight: 500; }
 
-/* TODO: Tweak --glow-a and --glow-b colors in dark/light blocks above for bolder or softer glow */
+.panel h2 {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+.item-list { list-style: none; display: grid; gap: 8px; }
+
+.item-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  line-height: 1.35;
+  border: 1px solid var(--border);
+}
+
+#events-list li {
+  background: rgba(56, 189, 248, 0.09);
+  border-left: 3px solid rgba(56, 189, 248, 0.65);
+}
+
+#tasks-list li {
+  background: rgba(167, 139, 250, 0.09);
+  border-left: 3px solid rgba(167, 139, 250, 0.65);
+}
+
+#tasks-list input[type="checkbox"] { accent-color: #a78bfa; width: 16px; height: 16px; cursor: pointer; }
+#tasks-list input:checked + span { text-decoration: line-through; opacity: 0.45; }
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 6px 10px;
+  border-radius: 10px;
+  transition: opacity 0.2s;
+}
+.icon-btn:hover { opacity: 1; color: var(--text); }
+
+/* TODO: Swap #events-list / #tasks-list rgba tints above if you prefer mint/peach pastels */
 html[data-theme="dark"] .ambient-glow { --glow-a: rgba(0, 229, 255, 0.34); --glow-b: rgba(168, 85, 247, 0.28); }
 html[data-theme="light"] .ambient-glow { --glow-a: rgba(0, 168, 255, 0.26); --glow-b: rgba(236, 72, 153, 0.18); }

@@ -7,29 +7,48 @@ const sunriseEl = document.getElementById("sunrise-label");
 const sunsetEl = document.getElementById("sunset-label");
 const dayLeftEl = document.getElementById("day-left-label");
 const locBtn = document.getElementById("loc-btn");
+const nextUpEl = document.getElementById("next-up-text");
+const taskBadgeEl = document.getElementById("task-progress-pill");
 
 const LOC_KEY = "aetherbrief_location";
-const DEFAULT_LOC = { name: "Yeronga", lat: -27.515, lon: 153.018 };
+const DEFAULT_LOC = { name: "Yeronga", lat: -27.515, lon: 153.018, tz: "Australia/Brisbane" };
 let sunTimes = null;
+let cachedEvents = [];
 
 function getSavedLocation() {
   try {
-    return JSON.parse(localStorage.getItem(LOC_KEY)) || DEFAULT_LOC;
+    return Object.assign({}, DEFAULT_LOC, JSON.parse(localStorage.getItem(LOC_KEY)) || {});
   } catch {
     return DEFAULT_LOC;
   }
 }
 
+// Returns a Date whose local getters (.getHours, .getMinutes, etc.) match the selected city's wall clock
+function getZonedNow() {
+  const tz = getSavedLocation().tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return new Date(new Date().toLocaleString("en-US", { timeZone: tz }));
+}
+
+function parseApiLocalTime(isoStr) {
+  // Open-Meteo returns "YYYY-MM-DDTHH:mm" in the target city's local time
+  return new Date(isoStr);
+}
+
 locBtn.addEventListener("click", async () => {
   const current = getSavedLocation();
-  const query = prompt("Type a city or suburb for weather & sunrise/sunset:", current.name);
+  const query = prompt("Type a city or suburb for weather, clock & sunrise/sunset:", current.name);
   if (!query || !query.trim()) return;
   try {
     const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=1`);
     const geoData = await geoRes.json();
     const hit = geoData.results && geoData.results[0];
     if (!hit) return alert("Location not found — try another city or suburb name.");
-    const nextLoc = { name: hit.name, lat: hit.latitude, lon: hit.longitude };
+    const nextLoc = {
+      name: hit.name,
+      lat: hit.latitude,
+      lon: hit.longitude,
+      tz: hit.timezone || DEFAULT_LOC.tz
+    };
     localStorage.setItem(LOC_KEY, JSON.stringify(nextLoc));
     fetchWeather();
   } catch {
@@ -39,7 +58,6 @@ locBtn.addEventListener("click", async () => {
 
 function updateWillpower(now) {
   const hrs = now.getHours() + now.getMinutes() / 60;
-  // Smooth curve from 110% at 6:00 AM down to 20% at 8:00 PM (20:00)
   const t = Math.min(1, Math.max(0, (hrs - 6) / 14));
   const pct = hrs < 5 ? 15 : Math.round(110 - 90 * Math.pow(t, 1.15));
   const tag = pct >= 85 ? "Supercharged" : pct >= 55 ? "Steady" : pct >= 30 ? "Taper" : "Wind down";
@@ -50,7 +68,6 @@ function updateSolarArc(now) {
   if (!sunTimes) return;
   const { rise, set } = sunTimes;
   const p = Math.min(1, Math.max(0, (now - rise) / (set - rise)));
-  // Quadratic Bezier point along M 16 56 Q 180 -14 344 56
   const x = (1 - p) * (1 - p) * 16 + 2 * (1 - p) * p * 180 + p * p * 344;
   const y = (1 - p) * (1 - p) * 56 + 2 * (1 - p) * p * -14 + p * p * 56;
   solarDot.setAttribute("cx", x.toFixed(1));
@@ -60,11 +77,43 @@ function updateSolarArc(now) {
   dayLeftEl.textContent = minsLeft > 0 ? `${Math.floor(minsLeft / 60)}h ${minsLeft % 60}m daylight left` : "After sunset";
 }
 
+function updateNextUp(now) {
+  if (!nextUpEl) return;
+  if (!cachedEvents.length) {
+    nextUpEl.textContent = "";
+    return;
+  }
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const toMins = hhmm => {
+    const [h, m] = String(hhmm).split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+
+  const active = cachedEvents.find(ev => {
+    const s = toMins(ev.start), e = toMins(ev.end);
+    return e > s && nowMins >= s && nowMins < e;
+  });
+  const upcoming = cachedEvents
+    .filter(ev => toMins(ev.start) > nowMins)
+    .sort((a, b) => toMins(a.start) - toMins(b.start))[0];
+
+  if (active) {
+    nextUpEl.textContent = `Now: ${active.title} (until ${active.end})`;
+  } else if (upcoming) {
+    const diff = toMins(upcoming.start) - nowMins;
+    const inStr = diff >= 60 ? `${Math.floor(diff / 60)}h ${diff % 60}m` : `${diff}m`;
+    nextUpEl.textContent = `Next in ${inStr}: ${upcoming.title} · ${upcoming.start}`;
+  } else {
+    nextUpEl.textContent = "All scheduled blocks complete for today.";
+  }
+}
+
 function updateClock() {
-  const now = new Date();
+  const now = getZonedNow();
   clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   updateWillpower(now);
   updateSolarArc(now);
+  updateNextUp(now);
 }
 
 function applyDayNightTheme(isDay) {
@@ -78,15 +127,19 @@ async function fetchWeather() {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,is_day&daily=sunrise,sunset&timezone=auto`;
     const res = await fetch(url);
     const data = await res.json();
+    if (data.timezone && data.timezone !== loc.tz) {
+      loc.tz = data.timezone;
+      localStorage.setItem(LOC_KEY, JSON.stringify(loc));
+    }
     const temp = Math.round(data.current.temperature_2m);
     const isDay = Boolean(data.current.is_day);
     weatherEl.textContent = `${temp}°C · ${isDay ? "Daylight" : "Night"}`;
     applyDayNightTheme(isDay);
 
-    sunTimes = { rise: new Date(data.daily.sunrise[0]), set: new Date(data.daily.sunset[0]) };
+    sunTimes = { rise: parseApiLocalTime(data.daily.sunrise[0]), set: parseApiLocalTime(data.daily.sunset[0]) };
     sunriseEl.textContent = sunTimes.rise.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     sunsetEl.textContent = sunTimes.set.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    updateSolarArc(new Date());
+    updateClock();
   } catch (err) {
     weatherEl.textContent = "Weather offline";
   }
@@ -108,6 +161,18 @@ let msgIndex = 0;
 
 function escapeHtml(str = "") {
   return String(str).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+}
+
+function updateTaskBadge() {
+  if (!taskBadgeEl) return;
+  const boxes = tasksEl.querySelectorAll('input[type="checkbox"]');
+  if (!boxes.length) {
+    taskBadgeEl.textContent = "";
+    return;
+  }
+  const done = [...boxes].filter(b => b.checked).length;
+  const pct = Math.round((done / boxes.length) * 100);
+  taskBadgeEl.textContent = `${done}/${boxes.length} · ${pct}%`;
 }
 
 configBtn.addEventListener("click", () => {
@@ -132,17 +197,20 @@ async function loadDashboardData() {
     const todayStr = new Date().toISOString().slice(0, 10);
     const doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
 
-    eventsEl.innerHTML = (data.events || []).map(ev =>
+    cachedEvents = data.events || [];
+    eventsEl.innerHTML = cachedEvents.map(ev =>
       `<li>${escapeHtml(ev.start)} – ${escapeHtml(ev.end)} · ${escapeHtml(ev.title)}</li>`
     ).join("") || "<li>No events today.</li>";
+    updateNextUp(getZonedNow());
 
     const todayTasks = (data.tasks || []).filter(t => !t.due || t.due.slice(0, 10) <= todayStr);
     tasksEl.innerHTML = todayTasks.length ? todayTasks.map(t => {
       const checked = doneSet.has(t.title) ? "checked" : "";
       return `<li><input type="checkbox" data-id="${escapeHtml(t.id)}" data-list="${escapeHtml(t.listId)}" data-task="${escapeHtml(t.title)}" ${checked} /> <span>${escapeHtml(t.title)}</span></li>`;
     }).join("") : `<li>${escapeHtml(tasksEl.dataset.empty || "All clear for today.")}</li>`;
+    updateTaskBadge();
 
-    const hour = new Date().getHours();
+    const hour = getZonedNow().getHours();
     const timeCue = hour < 12
       ? "Morning clarity — win the first block before noise creeps in."
       : hour < 18
@@ -150,7 +218,7 @@ async function loadDashboardData() {
         : "It's getting late — wind down, protect sleep, and set up tomorrow.";
 
     briefMessages = [
-      `${(data.events || []).length} events today · ${todayTasks.length} focus tasks due.`,
+      `${cachedEvents.length} events today · ${todayTasks.length} focus tasks due.`,
       timeCue,
       "Push hard, lock in, and keep your phone out of reach.",
       "Action beats overthinking — start the smallest next step now.",
@@ -182,6 +250,7 @@ tasksEl.addEventListener("change", async e => {
   const doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
   completed ? doneSet.add(task) : doneSet.delete(task);
   localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+  updateTaskBadge();
 
   const scriptUrl = (localStorage.getItem(STORAGE_KEY) || "").trim();
   if (scriptUrl && id && list) {
